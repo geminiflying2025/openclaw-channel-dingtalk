@@ -135,6 +135,45 @@ describe('message-utils', () => {
         expect(content.quoted?.msgId).toBe('msg123');
     });
 
+    it('引用文件（file msgType）— preserves direct file metadata for downstream download', () => {
+        const message = {
+            msgId: 'test_file_reply',
+            createAt: 0,
+            conversationType: '2',
+            conversationId: 'cid',
+            senderId: 'sid',
+            chatbotUserId: 'bot',
+            sessionWebhook: 'https://example.com',
+            msgtype: 'text',
+            text: {
+                content: '读这个文件',
+                isReplyMsg: true,
+                repliedMsg: {
+                    msgType: 'file',
+                    msgId: 'msg_file_1',
+                    createdAt: 1774255255681,
+                    content: {
+                        fileName: '评分依据.md',
+                        downloadCode: 'download_code_file_1',
+                        spaceId: 'space_file_1',
+                        fileId: 'file_file_1',
+                    },
+                },
+            },
+        } as any;
+
+        const content = extractMessageContent(message);
+
+        expect(content.quoted?.isQuotedFile).toBe(true);
+        expect(content.quoted?.msgId).toBe('msg_file_1');
+        expect(content.quoted?.fileCreatedAt).toBe(1774255255681);
+        expect(content.quoted?.mediaDownloadCode).toBe('download_code_file_1');
+        expect(content.quoted?.mediaSpaceId).toBe('space_file_1');
+        expect(content.quoted?.mediaFileId).toBe('file_file_1');
+        expect(content.quoted?.previewFileName).toBe('评分依据.md');
+        expect(content.quoted?.previewMessageType).toBe('file');
+    });
+
     it('引用 AI 卡片（interactiveCard）— isQuotedCard, processQueryKey', () => {
         const message = {
             msgId: 'test',

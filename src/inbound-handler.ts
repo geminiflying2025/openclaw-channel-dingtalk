@@ -1252,6 +1252,44 @@ export async function handleDingTalkMessage(params: HandleDingTalkMessageParams)
     return media;
   };
 
+  const tryDownloadFromQuotedMetadata = async (): Promise<MediaFile | null> => {
+    if (!content.quoted) {
+      return null;
+    }
+
+    let media: MediaFile | null = null;
+    if (content.quoted.mediaDownloadCode) {
+      media = await downloadMedia(dingtalkConfig, content.quoted.mediaDownloadCode, log);
+      if (media) {
+        log?.debug?.(
+          `[DingTalk][QuotedRef] Recovered quoted media from repliedMsg downloadCode ` +
+            `quotedMsgId=${content.quoted.msgId || "(none)"} scope=${data.conversationId}`,
+        );
+      }
+    }
+    if (!media && content.quoted.mediaSpaceId && content.quoted.mediaFileId && data.senderStaffId) {
+      try {
+        const unionId = await getUnionIdByStaffId(dingtalkConfig, data.senderStaffId, log);
+        media = await downloadGroupFile(
+          dingtalkConfig,
+          content.quoted.mediaSpaceId,
+          content.quoted.mediaFileId,
+          unionId,
+          log,
+        );
+        if (media) {
+          log?.debug?.(
+            `[DingTalk][QuotedRef] Recovered quoted media from repliedMsg spaceId/fileId ` +
+              `quotedMsgId=${content.quoted.msgId || "(none)"} scope=${data.conversationId}`,
+          );
+        }
+      } catch (err: any) {
+        log?.warn?.(`[DingTalk] repliedMsg spaceId+fileId fallback failed: ${err.message}`);
+      }
+    }
+    return media;
+  };
+
   // Quoted picture: download via existing downloadMedia.
   if (!mediaPath && content.quoted?.mediaDownloadCode && dingtalkConfig.robotCode) {
     const media =
@@ -1288,6 +1326,19 @@ export async function handleDingTalkMessage(params: HandleDingTalkMessageParams)
       attachmentContextMessageType = quotedRecord?.messageType || "file";
       attachmentContextFileName = quotedRecord?.attachmentFileName || content.quoted.previewFileName;
       fileResolved = true;
+    }
+
+    if (!fileResolved) {
+      const repliedMsgMedia = await tryDownloadFromQuotedMetadata();
+      if (repliedMsgMedia) {
+        mediaPath = repliedMsgMedia.path;
+        mediaType = repliedMsgMedia.mimeType;
+        attachmentContextMsgId = content.quoted.msgId || data.msgId;
+        attachmentContextCreatedAt = content.quoted.fileCreatedAt || data.createAt;
+        attachmentContextMessageType = content.quoted.previewMessageType || "file";
+        attachmentContextFileName = content.quoted.previewFileName;
+        fileResolved = true;
+      }
     }
 
     // Step 2 (group only): Cache miss → fall back to group file API time-based matching.

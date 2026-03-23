@@ -244,6 +244,8 @@ export interface DingTalkInboundMessage {
         text?: string;
         downloadCode?: string;
         fileName?: string;
+        spaceId?: string;
+        fileId?: string;
         biz_custom_action_url?: string;
         richText?: Array<{
           msgType?: string;
@@ -313,6 +315,8 @@ export interface QuotedRef {
 export interface QuotedInfo {
   mediaDownloadCode?: string;
   mediaType?: string;
+  mediaSpaceId?: string;
+  mediaFileId?: string;
   isQuotedFile?: boolean;
   isQuotedCard?: boolean;
   isQuotedDocCard?: boolean;

@@ -2450,6 +2450,63 @@ describe("inbound-handler", () => {
     expect(restored!.media?.fileId).toBe("dentry_group_1");
   });
 
+  it("handleDingTalkMessage downloads quoted file directly from reply metadata before API fallback", async () => {
+    const runtime = buildRuntime();
+    shared.getRuntimeMock.mockReturnValueOnce(runtime);
+    shared.extractMessageContentMock.mockReturnValueOnce({
+      text: "继续读这个文件",
+      messageType: "text",
+      quoted: {
+        isQuotedFile: true,
+        msgId: "quoted_file_direct_1",
+        fileCreatedAt: 1774255255681,
+        mediaSpaceId: "space_direct_1",
+        mediaFileId: "file_direct_1",
+        previewFileName: "评分依据.md",
+        previewMessageType: "file",
+      },
+    });
+    shared.downloadGroupFileMock.mockResolvedValueOnce({
+      path: "/tmp/.openclaw/media/inbound/direct-file.bin",
+      mimeType: "text/markdown",
+    });
+
+    await handleDingTalkMessage({
+      cfg: {},
+      accountId: "main",
+      sessionWebhook: "https://session.webhook",
+      log: undefined,
+      dingtalkConfig: { dmPolicy: "open", messageType: "markdown", robotCode: "robot_1" } as any,
+      data: {
+        msgId: "m_group_file_direct_1",
+        msgtype: "text",
+        text: { content: "继续读这个文件", isReplyMsg: true },
+        conversationType: "2",
+        conversationId: "cid_group_1",
+        senderId: "user_1",
+        senderStaffId: "staff_1",
+        chatbotUserId: "bot_1",
+        sessionWebhook: "https://session.webhook",
+        createAt: Date.now(),
+      },
+    } as any);
+
+    expect(shared.getUnionIdByStaffIdMock).toHaveBeenCalledTimes(1);
+    expect(shared.downloadGroupFileMock).toHaveBeenCalledWith(
+      expect.anything(),
+      "space_direct_1",
+      "file_direct_1",
+      "union_1",
+      undefined,
+    );
+    expect(shared.resolveQuotedFileMock).not.toHaveBeenCalled();
+    expect(runtime.channel.reply.finalizeInboundContext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        MediaType: "text/markdown",
+      }),
+    );
+  });
+
   it("handleDingTalkMessage downloads single-chat doc card and persists msgId metadata", async () => {
     const runtime = buildRuntime();
     shared.getRuntimeMock.mockReturnValueOnce(runtime);

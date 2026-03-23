@@ -180,9 +180,26 @@ function buildRepliedMessagePreview(params: {
   if (repliedMsgType === "unknownMsgType") {
     return {
       isQuotedFile: true,
+      mediaDownloadCode: trimString(content?.downloadCode),
+      mediaSpaceId: trimString(content?.spaceId),
+      mediaFileId: trimString(content?.fileId),
       fileCreatedAt: repliedMsg.createdAt,
       previewText: buildQuotedMessageTypePlaceholder("unknownMsgType", fileName),
       previewMessageType: "unknownMsgType",
+      previewFileName: fileName,
+      previewSenderId: trimString(repliedMsg.senderId),
+    };
+  }
+
+  if (repliedMsgType === "file") {
+    return {
+      isQuotedFile: true,
+      mediaDownloadCode: trimString(content?.downloadCode),
+      mediaSpaceId: trimString(content?.spaceId),
+      mediaFileId: trimString(content?.fileId),
+      fileCreatedAt: repliedMsg.createdAt,
+      previewText: buildQuotedMessageTypePlaceholder("file", fileName),
+      previewMessageType: "file",
       previewFileName: fileName,
       previewSenderId: trimString(repliedMsg.senderId),
     };
